@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cooperative Gig Platform – AOA Project</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f5f7;--surf:#fff;--ink:#14232b;--mut:#587079;--acc:#0e6e6a;--acc2:#b87d00;--line:#d5dfe3;--good:#0b7a43;--bad:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a1f;--surf:#16262d;--ink:#e6eef1;--mut:#93aab3;--acc:#4fc3bd;--acc2:#e8b43a;--line:#2a3f48;--good:#4fd18b;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1a1f;--surf:#16262d;--ink:#e6eef1;--mut:#93aab3;--acc:#4fc3bd;--acc2:#e8b43a;--line:#2a3f48;--good:#4fd18b;--bad:#ff8a80;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+header{padding:28px 20px 8px;max-width:1000px;margin:auto}
+h1{font-size:clamp(1.5rem,4vw,2.3rem);font-weight:800;margin:0 0 4px;letter-spacing:-.02em}
+header p{margin:0;color:var(--mut);max-width:62ch}
+nav{display:flex;gap:6px;flex-wrap:wrap;max-width:1000px;margin:16px auto 0;padding:0 20px}
+nav button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--surf);color:var(--ink);padding:8px 14px;border-radius:8px;cursor:pointer}
+nav button[aria-selected=true]{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+main{max-width:1000px;margin:14px auto 40px;padding:0 20px}
+section{display:none;background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:18px}
+section.on{display:block}
+h2{margin:0 0 4px;font-size:1.25rem}
+.note{color:var(--mut);margin:0 0 14px;font-size:.93rem}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:14px}
+label{display:flex;flex-direction:column;font-size:.85rem;color:var(--mut);gap:3px}
+input,select{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-width:0}
+input[type=number]{width:96px}
+input[type=range]{padding:0;width:150px}
+.btn{font:inherit;font-weight:600;background:var(--acc);color:var(--bg);border:0;padding:9px 16px;border-radius:8px;cursor:pointer}
+.btn.alt{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mut);font-weight:600}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:10px}
+.box{border:1px solid var(--line);border-radius:8px;padding:12px}
+.box h3{margin:0 0 6px;font-size:1rem}
+.tot{font-size:1.6rem;font-weight:800;color:var(--acc)}
+.res{margin-top:12px;padding:12px;border-left:4px solid var(--acc2);background:var(--bg);border-radius:0 8px 8px 0}
+.good{color:var(--good);font-weight:600}.bad{color:var(--bad);font-weight:600}
+.cx{font-size:.85rem;color:var(--mut);margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+<h1>Cooperative Gig Services Platform</h1>
+<p>Household and community services run by their worker-members. Each tab runs a real algorithm on live data you can change.</p>
+</header>
+<nav role="tablist" id="tabs"></nav>
+<main>
+
+<section id="match">
+<h2>1 · Job–worker matching (Greedy vs Hungarian)</h2>
+<p class="note">Cost = distance in km + rate ÷ 20, plus 50 if the worker’s skill does not fit the job. Hungarian always finds the lowest total.</p>
+<div class="row">
+<label>Jobs: <b id="nv">6</b><input type="range" id="nj" min="2" max="12" value="6"></label>
+<label>Workers: <b id="mv">8</b><input type="range" id="nw" min="2" max="16" value="8"></label>
+<button class="btn" id="gen">Generate new data</button>
+<button class="btn alt" id="stress">Find a case where Greedy loses</button>
+</div>
+<div class="cmp" id="mres"></div>
+<div class="res" id="mnote" hidden></div>
+<div class="scroll"><table id="mtab"></table></div>
+<p class="cx">Greedy: O(n·m) · Hungarian: O(n²·m)</p>
+</section>
+
+<section id="route">
+<h2>2 · Travel time (Dijkstra)</h2>
+<p class="note">Edges are minutes between localities. The shortest path is found with a min-heap.</p>
+<div class="row">
+<label>From<select id="rs"></select></label>
+<label>To<select id="rd"></select></label>
+<button class="btn" id="rgo">Find fastest route</button>
+</div>
+<div class="res" id="rres">Pick two places and press the button.</div>
+<div class="scroll"><table id="rtab"></table></div>
+<p class="cx">O((V+E) log V) with a binary heap</p>
+</section>
+
+<section id="topk">
+<h2>3 · Top-K providers (min-heap)</h2>
+<p class="note">Uses the workers generated in tab 1. The heap never holds more than K workers.</p>
+<div class="row">
+<label>Service<select id="ks"></select></label>
+<label>K<input type="number" id="kk" min="1" max="10" value="3"></label>
+<button class="btn" id="kgo">Show top providers</button>
+</div>
+<div class="scroll"><table id="ktab"></table></div>
+<p class="cx">O(n log k) time · O(k) space</p>
+</section>
+
+<section id="plan">
+<h2>4 · Worker day planner (weighted interval DP)</h2>
+<p class="note">Edit the offered jobs. The planner picks non-overlapping jobs with the highest total pay.</p>
+<div class="scroll"><table id="ptab"></table></div>
+<div class="row" style="margin-top:12px">
+<button class="btn alt" id="padd">Add job</button>
+<button class="btn" id="pgo">Plan my day</button>
+</div>
+<div class="res" id="pres" hidden></div>
+<p class="cx">O(n log n): sort, then binary search for the last compatible job</p>
+</section>
+
+<section id="share">
+<h2>5 · Profit sharing</h2>
+<p class="note">Each member’s payout is proportional to contribution points (hours × difficulty).</p>
+<div class="row"><label>Surplus (₹)<input type="number" id="sp" value="10000" min="0"></label></div>
+<div class="scroll"><table id="stab"></table></div>
+<div class="row" style="margin-top:12px">
+<button class="btn alt" id="sadd">Add member</button>
+<button class="btn" id="sgo">Split surplus</button>
+</div>
+<div class="res" id="sres" hidden></div>
+<p class="cx">O(w) for w members</p>
+</section>
+
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+
+/* ---------- min-heap of [key, payload] ---------- */
+class Heap{constructor(){this.a=[]}get size(){return this.a.length}
+push(x){const a=this.a;a.push(x);let i=a.length-1;while(i>0){const p=(i-1)>>1;if(a[p][0]<=a[i][0])break;[a[p],a[i]]=[a[i],a[p]];i=p}}
+pop(){const a=this.a,t=a[0],l=a.pop();if(a.length){a[0]=l;let i=0;for(;;){let s=i,L=2*i+1,R=L+1;if(L<a.length&&a[L][0]<a[s][0])s=L;if(R<a.length&&a[R][0]<a[s][0])s=R;if(s===i)break;[a[s],a[i]]=[a[i],a[s]];i=s}}return t}}
+
+/* ---------- algorithms ---------- */
+function greedy(c){const n=c.length,m=c[0].length,t=Array(m).fill(false),as=[];
+for(let i=0;i<n;i++){let bj=-1,bc=Infinity;for(let j=0;j<m;j++)if(!t[j]&&c[i][j]<bc){bj=j;bc=c[i][j]}t[bj]=true;as.push(bj)}return as}
+function hungarian(a){const n=a.length,m=a[0].length,INF=1e18;
+const u=Array(n+1).fill(0),v=Array(m+1).fill(0),p=Array(m+1).fill(0),way=Array(m+1).fill(0);
+for(let i=1;i<=n;i++){p[0]=i;let j0=0;const minv=Array(m+1).fill(INF),used=Array(m+1).fill(false);
+do{used[j0]=true;const i0=p[j0];let d=INF,j1=0;
+for(let j=1;j<=m;j++)if(!used[j]){const cur=a[i0-1][j-1]-u[i0]-v[j];if(cur<minv[j]){minv[j]=cur;way[j]=j0}if(minv[j]<d){d=minv[j];j1=j}}
+for(let j=0;j<=m;j++){if(used[j]){u[p[j]]+=d;v[j]-=d}else minv[j]-=d}j0=j1}while(p[j0]!==0);
+do{const j1=way[j0];p[j0]=p[j1];j0=j1}while(j0)}
+const as=Array(n);for(let j=1;j<=m;j++)if(p[j])as[p[j]-1]=j-1;return as}
+function dijkstra(g,src){const dist={},prev={};for(const k in g)dist[k]=Infinity;dist[src]=0;
+const h=new Heap();h.push([0,src]);
+while(h.size){const[d,u]=h.pop();if(d>dist[u])continue;for(const[v,w]of g[u])if(d+w<dist[v]){dist[v]=d+w;prev[v]=u;h.push([dist[v],v])}}
+return{dist,prev}}
+function topK(list,k){const h=new Heap();for(const w of list){h.push([w.rating,w]);if(h.size>k)h.pop()}
+const out=[];while(h.size)out.push(h.pop()[1]);return out.reverse()}
+function bestSchedule(jobs){const J=jobs.slice().sort((x,y)=>x.e-y.e),ends=J.map(j=>j.e),n=J.length,dp=Array(n+1).fill(0);
+const comp=i=>{let lo=0,hi=i-1;const s=J[i-1].s;while(lo<hi){const mid=(lo+hi)>>1;if(ends[mid]<=s)lo=mid+1;else hi=mid}return lo};
+for(let i=1;i<=n;i++)dp[i]=Math.max(dp[i-1],dp[comp(i)]+J[i-1].pay);
+const ch=[];let i=n;while(i>0){const k=comp(i);if(dp[k]+J[i-1].pay>dp[i-1]){ch.push(J[i-1]);i=k}else i--}
+return{total:dp[n],chosen:ch.reverse()}}
+
+/* ---------- tabs ---------- */
+const names=[["match","Matching"],["route","Routing"],["topk","Top providers"],["plan","Day planner"],["share","Profit share"]];
+names.forEach(([id,t],i)=>{const b=document.createElement("button");b.textContent=t;b.setAttribute("role","tab");b.dataset.id=id;
+b.onclick=()=>show(id);$("tabs").appendChild(b)});
+function show(id){document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===id));
+document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.id===id))}
+show("match");
+
+/* ---------- 1. matching ---------- */
+const SK=["Plumber","Electrician","Cleaner","Tutor","Cook"],WN=["Asha","Ravi","Meena","Kiran","Suresh","Latha","Imran","Divya","Mahesh","Sneha","Arjun","Farah","Naveen","Pooja","Gopal","Rekha"];
+let workers=[],jobs=[];
+function genData(){const n=+$("nj").value,m=Math.max(+$("nw").value,n);
+workers=Array.from({length:m},(_,i)=>({name:WN[i%WN.length],skill:SK[rnd(0,4)],x:rnd(0,10),y:rnd(0,10),rate:rnd(200,600),rating:+(3.3+Math.random()*1.7).toFixed(1)}));
+jobs=Array.from({length:n},(_,i)=>({id:"J"+(i+1),skill:SK[rnd(0,4)],x:rnd(0,10),y:rnd(0,10)}));
+fillKS();runMatch()}
+const costOf=(j,w)=>Math.hypot(j.x-w.x,j.y-w.y)+w.rate/20+(j.skill===w.skill?0:50);
+function runMatch(){
+const c=jobs.map(j=>workers.map(w=>costOf(j,w)));
+const g=greedy(c),h=hungarian(c),sum=a=>a.reduce((s,j,i)=>s+c[i][j],0),tg=sum(g),th=sum(h);
+$("mres").innerHTML=`<div class="box"><h3>Greedy (fast, approximate)</h3><div class="tot">${tg.toFixed(1)}</div>total cost</div>
+<div class="box"><h3>Hungarian (optimal)</h3><div class="tot">${th.toFixed(1)}</div>total cost</div>`;
+const nt=$("mnote");nt.hidden=false;
+nt.innerHTML=tg-th>1e-9?`Hungarian saves <span class="good">${(tg-th).toFixed(1)}</span> (${((tg-th)/tg*100).toFixed(1)}%) over Greedy on this data.`:`Both found the same total on this data. Greedy can fail, so try the other button.`;
+let r="<tr><th>Job</th><th>Needs</th><th>Greedy → worker</th><th>Cost</th><th>Hungarian → worker</th><th>Cost</th></tr>";
+jobs.forEach((j,i)=>{const a=workers[g[i]],b=workers[h[i]];
+r+=`<tr><td>${j.id}</td><td>${j.skill}</td><td>${esc(a.name)} (${a.skill})</td><td>${c[i][g[i]].toFixed(1)}</td><td>${esc(b.name)} (${b.skill})</td><td>${c[i][h[i]].toFixed(1)}</td></tr>`});
+$("mtab").innerHTML=r}
+$("nj").oninput=e=>{$("nv").textContent=e.target.value};$("nw").oninput=e=>{$("mv").textContent=e.target.value};
+$("gen").onclick=genData;
+$("stress").onclick=()=>{for(let t=0;t<500;t++){genData();const c=jobs.map(j=>workers.map(w=>costOf(j,w)));
+const s=a=>a.reduce((q,j,i)=>q+c[i][j],0);if(s(greedy(c))-s(hungarian(c))>5)return}};
+
+/* ---------- 3. top-k ---------- */
+function fillKS(){const cur=$("ks").value;$("ks").innerHTML=SK.map(s=>`<option>${s}</option>`).join("");if(cur)$("ks").value=cur;showTop()}
+function showTop(){const k=Math.max(1,+$("kk").value||1),pool=workers.filter(w=>w.skill===$("ks").value),t=topK(pool,k);
+let r="<tr><th>Rank</th><th>Name</th><th>Rating</th><th>Rate (₹/hr)</th></tr>";
+t.forEach((w,i)=>r+=`<tr><td>${i+1}</td><td>${esc(w.name)}</td><td>${w.rating}</td><td>${w.rate}</td></tr>`);
+if(!t.length)r+=`<tr><td colspan="4">No ${esc($("ks").value)} in the current data. Generate new data in tab 1.</td></tr>`;
+$("ktab").innerHTML=r}
+$("kgo").onclick=showTop;
+
+/* ---------- 2. routing ---------- */
+const G={};[["Hub","Market",5],["Hub","School",9],["Market","School",3],["Market","Temple",4],["School","Temple",6],["Temple","Hospital",7],["Market","Bus Stand",8],["Bus Stand","Hospital",3],["Hospital","Park",5],["Park","School",11],["Bus Stand","Colony",6],["Colony","Park",4]]
+.forEach(([a,b,w])=>{(G[a]=G[a]||[]).push([b,w]);(G[b]=G[b]||[]).push([a,w])});
+const places=Object.keys(G);
+$("rs").innerHTML=$("rd").innerHTML=places.map(p=>`<option>${p}</option>`).join("");$("rd").value="Park";
+$("rgo").onclick=()=>{const s=$("rs").value,d=$("rd").value,{dist,prev}=dijkstra(G,s);const path=[];for(let x=d;x;x=prev[x]){path.unshift(x);if(x===s)break}
+$("rres").innerHTML=`Fastest route: <b>${path.join(" → ")}</b> in <span class="good">${dist[d]} minutes</span>.`;
+let r="<tr><th>Place</th><th>Minutes from "+esc(s)+"</th></tr>";places.slice().sort((a,b)=>dist[a]-dist[b]).forEach(p=>r+=`<tr><td>${p}</td><td>${dist[p]}</td></tr>`);$("rtab").innerHTML=r};
+
+/* ---------- 4. planner ---------- */
+let pj=[{s:9,e:11,pay:300},{s:10,e:13,pay:500},{s:11,e:14,pay:450},{s:13,e:16,pay:400}];
+function drawP(){let r="<tr><th>Start (hr)</th><th>End (hr)</th><th>Pay (₹)</th><th></th></tr>";
+pj.forEach((j,i)=>r+=`<tr><td><input type="number" data-i="${i}" data-f="s" value="${j.s}"></td><td><input type="number" data-i="${i}" data-f="e" value="${j.e}"></td><td><input type="number" data-i="${i}" data-f="pay" value="${j.pay}"></td><td><button class="btn alt" data-del="${i}">Remove</button></td></tr>`);
+$("ptab").innerHTML=r}
+$("ptab").addEventListener("input",e=>{const t=e.target;if(t.dataset.f)pj[+t.dataset.i][t.dataset.f]=+t.value});
+$("ptab").addEventListener("click",e=>{if(e.target.dataset.del!==undefined){pj.splice(+e.target.dataset.del,1);drawP()}});
+$("padd").onclick=()=>{pj.push({s:8,e:10,pay:200});drawP()};
+$("pgo").onclick=()=>{const ok=pj.filter(j=>j.e>j.s);const r=bestSchedule(ok);$("pres").hidden=false;
+$("pres").innerHTML=r.chosen.length?`Best plan earns <span class="good">₹${r.total}</span>: `+r.chosen.map(j=>`${j.s}:00–${j.e}:00 (₹${j.pay})`).join(", ")+".":"No valid jobs. Each job must end after it starts."};
+drawP();
+
+/* ---------- 5. profit share ---------- */
+let mem=[{n:"Asha",p:40},{n:"Ravi",p:25},{n:"Meena",p:35}];
+function drawS(){let r="<tr><th>Member</th><th>Points</th><th></th></tr>";
+mem.forEach((m,i)=>r+=`<tr><td><input value="${esc(m.n)}" data-i="${i}" data-f="n"></td><td><input type="number" min="0" value="${m.p}" data-i="${i}" data-f="p"></td><td><button class="btn alt" data-del="${i}">Remove</button></td></tr>`);
+$("stab").innerHTML=r}
+$("stab").addEventListener("input",e=>{const t=e.target;if(t.dataset.f)mem[+t.dataset.i][t.dataset.f]=t.dataset.f==="p"?+t.value:t.value});
+$("stab").addEventListener("click",e=>{if(e.target.dataset.del!==undefined){mem.splice(+e.target.dataset.del,1);drawS()}});
+$("sadd").onclick=()=>{mem.push({n:"Member "+(mem.length+1),p:10});drawS()};
+$("sgo").onclick=()=>{const S=+$("sp").value||0,T=mem.reduce((s,m)=>s+m.p,0);$("sres").hidden=false;
+if(!T){$("sres").innerHTML="Add points for at least one member.";return}
+$("sres").innerHTML=mem.map(m=>`${esc(m.n)}: <span class="good">₹${(S*m.p/T).toFixed(2)}</span>`).join(" &nbsp;|&nbsp; ")+`<br>Total paid: ₹${S.toFixed(2)}`};
+drawS();
+
+genData();
+</script>
+</body>
+</html>

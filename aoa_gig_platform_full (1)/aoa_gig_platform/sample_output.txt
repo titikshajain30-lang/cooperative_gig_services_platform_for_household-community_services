@@ -1,0 +1,24 @@
+=== Module 3: Dijkstra (travel minutes from Hub) ===
+{'Hub': 0, 'Market': 5, 'School': 8, 'Temple': 9}
+
+=== Modules 1 & 2: Greedy vs Hungarian ===
+3x3 matrix  Greedy   : ([1, 0, 2], 6)
+3x3 matrix  Hungarian: ([1, 0, 2], 6)
+Counter-example Greedy   : ([0, 1], 101) (cost 101)
+Counter-example Hungarian: ([1, 0], 4) (cost 4)
+
+=== Module 4: Top-3 providers ===
+[(4.9, 'Meena'), (4.8, 'Asha'), (4.6, 'Suresh')]
+
+=== Module 5: Best schedule for a worker ===
+(900, [(10, 13, 500), (13, 16, 400)])
+
+=== Module 6: Profit sharing of Rs. 10000 ===
+{'Asha': 4000.0, 'Ravi': 2500.0, 'Meena': 3500.0}
+
+=== Benchmark: Greedy vs Hungarian (random costs 1-100) ===
+n     greedy_cost  hung_cost  greedy_ms  hung_ms   
+50    407          217        0.09       2.43      
+100   452          230        0.25       6.89      
+200   541          261        0.84       47.47     
+400   780          413        3.99       1176.88   

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Community Gig Co-op</title>
+<style>
+:root{--bg:#f7f8fa;--sf:#fff;--ink:#1c2630;--mut:#5d6b77;--ac:#1f6f5c;--ln:#d9dee3;--ok:#18794e;--er:#b42318;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#13181d;--sf:#1b2229;--ink:#e8edf1;--mut:#9aa8b3;--ac:#4cb39a;--ln:#2d3842;--ok:#5fd29b;--er:#ff8f85;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#13181d;--sf:#1b2229;--ink:#e8edf1;--mut:#9aa8b3;--ac:#4cb39a;--ln:#2d3842;--ok:#5fd29b;--er:#ff8f85;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+header{background:var(--sf);border-bottom:1px solid var(--ln);padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+header b{font-size:1.1rem}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav a{color:var(--ink);text-decoration:none;padding:6px 11px;border-radius:6px}
+nav a.on{background:var(--ac);color:#fff}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+main{max-width:960px;margin:0 auto;padding:18px 16px 50px}
+h1{font-size:1.5rem;margin:.2em 0 .1em}h2{font-size:1.1rem;margin:1.4em 0 .4em}
+p.s{color:var(--mut);margin:.1em 0 1em}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:14px;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.n{font-size:1.8rem;font-weight:700;color:var(--ac)}
+.f{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{display:flex;flex-direction:column;font-size:.85rem;color:var(--mut);gap:3px}
+input,select{font:inherit;padding:7px 9px;border:1px solid var(--ln);border-radius:6px;background:var(--bg);color:var(--ink);min-width:0}
+input[type=number]{width:90px}
+button{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid var(--ac);background:var(--ac);color:#fff;cursor:pointer}
+button.g{background:transparent;color:var(--ac)}
+.w{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--ln);white-space:nowrap}
+th{color:var(--mut);font-weight:600}
+.ok{color:var(--ok);font-weight:600}.er{color:var(--er);font-weight:600}
+.tag{font-size:.8rem;padding:2px 8px;border-radius:10px;border:1px solid var(--ln)}
+.note{border-left:4px solid var(--ac);padding:8px 12px;background:var(--sf);margin:10px 0}
+</style>
+</head>
+<body>
+<header><b>Community Gig Co-op</b><nav id="nav"></nav></header>
+<main id="app"></main>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const inr=x=>"₹"+Number(x).toFixed(0);
+
+/* ---------- algorithms ---------- */
+class Heap{constructor(){this.a=[]}get size(){return this.a.length}
+push(x){const a=this.a;a.push(x);let i=a.length-1;while(i>0){const p=(i-1)>>1;if(a[p][0]<=a[i][0])break;[a[p],a[i]]=[a[i],a[p]];i=p}}
+pop(){const a=this.a,t=a[0],l=a.pop();if(a.length){a[0]=l;let i=0;for(;;){let s=i,L=2*i+1,R=L+1;if(L<a.length&&a[L][0]<a[s][0])s=L;if(R<a.length&&a[R][0]<a[s][0])s=R;if(s===i)break;[a[s],a[i]]=[a[i],a[s]];i=s}}return t}}
+const G={};[["Hub","Market",5],["Hub","School",9],["Market","School",3],["Market","Temple",4],["School","Temple",6],["Temple","Hospital",7],["Market","Bus Stand",8],["Bus Stand","Hospital",3],["Hospital","Park",5],["Park","School",11],["Bus Stand","Colony",6],["Colony","Park",4]].forEach(([a,b,w])=>{(G[a]=G[a]||[]).push([b,w]);(G[b]=G[b]||[]).push([a,w])});
+const AREAS=Object.keys(G);
+function dijkstra(src){const d={};AREAS.forEach(k=>d[k]=Infinity);d[src]=0;const h=new Heap();h.push([0,src]);
+while(h.size){const[x,u]=h.pop();if(x>d[u])continue;for(const[v,w]of G[u])if(x+w<d[v]){d[v]=x+w;h.push([d[v],v])}}return d}
+const DIST={};AREAS.forEach(a=>DIST[a]=dijkstra(a));
+function greedy(c){const t=Array(c[0].length).fill(false);return c.map(r=>{let b=-1;r.forEach((v,j)=>{if(!t[j]&&(b<0||v<r[b]))b=j});t[b]=true;return b})}
+function hungarian(a){const n=a.length,m=a[0].length,I=1e18,u=Array(n+1).fill(0),v=Array(m+1).fill(0),p=Array(m+1).fill(0),way=Array(m+1).fill(0);
+for(let i=1;i<=n;i++){p[0]=i;let j0=0;const mv=Array(m+1).fill(I),us=Array(m+1).fill(false);
+do{us[j0]=true;const i0=p[j0];let d=I,j1=0;for(let j=1;j<=m;j++)if(!us[j]){const c=a[i0-1][j-1]-u[i0]-v[j];if(c<mv[j]){mv[j]=c;way[j]=j0}if(mv[j]<d){d=mv[j];j1=j}}
+for(let j=0;j<=m;j++){if(us[j]){u[p[j]]+=d;v[j]-=d}else mv[j]-=d}j0=j1}while(p[j0]);
+do{const j1=way[j0];p[j0]=p[j1];j0=j1}while(j0)}
+const r=Array(n);for(let j=1;j<=m;j++)if(p[j])r[p[j]-1]=j-1;return r}
+function topK(list,k){const h=new Heap();list.forEach(w=>{h.push([w.rating,w]);if(h.size>k)h.pop()});const o=[];while(h.size)o.push(h.pop()[1]);return o.reverse()}
+function schedule(jobs){const J=jobs.slice().sort((x,y)=>x.e-y.e),n=J.length,dp=Array(n+1).fill(0);
+const pr=i=>{let lo=0,hi=i-1;while(lo<hi){const m=(lo+hi)>>1;if(J[m].e<=J[i-1].s)lo=m+1;else hi=m}return lo};
+for(let i=1;i<=n;i++)dp[i]=Math.max(dp[i-1],dp[pr(i)]+J[i-1].pay);
+const ch=[];let i=n;while(i>0){const k=pr(i);if(dp[k]+J[i-1].pay>dp[i-1]){ch.push(J[i-1]);i=k}else i--}return{total:dp[n],chosen:ch.reverse()}}
+
+/* ---------- data ---------- */
+const KEY="gigcoop_v1",SK=["Plumber","Electrician","Cleaner","Tutor","Cook"],FEE=0.05;
+function seed(){const W=[["Asha","Plumber","Market",350,4.8],["Ravi","Plumber","School",300,4.2],["Meena","Electrician","Hub",400,4.9],["Kiran","Electrician","Temple",380,4.1],["Latha","Cleaner","Colony",250,4.6],["Imran","Cleaner","Park",270,4.0],["Divya","Tutor","Hospital",450,4.7],["Mahesh","Tutor","Bus Stand",420,4.3],["Sneha","Cook","Market",330,4.5],["Arjun","Cook","Park",310,4.4]];
+const R=[["Rohit","Plumber","Hub",9,2,600],["Sunita","Electrician","School",10,3,900],["Vikas","Cleaner","Temple",11,2,500],["Pooja","Tutor","Colony",13,2,800],["Farah","Plumber","Colony",12,1,350],["Gopal","Cook","Hospital",9,3,700]];
+return{pool:0,nid:R.length+1,workers:W.map((w,i)=>({id:i+1,name:w[0],skill:w[1],area:w[2],rate:w[3],rating:w[4],pts:0,earn:0})),
+reqs:R.map((r,i)=>({id:i+1,cust:r[0],service:r[1],area:r[2],start:r[3],hrs:r[4],pay:r[5],status:"pending",worker:null}))}}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let S=load()||seed();
+const UI={svc:"Plumber",k:3,from:"Hub",wid:1,match:null,plan:null,extra:0,msg:""};
+const wn=id=>{const w=S.workers.find(x=>x.id===id);return w?esc(w.name):"-"};
+const cost=(r,w)=>DIST[w.area][r.area]+w.rate/20+(w.skill===r.service?0:50);
+const opt=(arr,sel)=>arr.map(a=>`<option${String(a)===String(sel)?" selected":""}>${esc(a)}</option>`).join("");
+const tag=s=>`<span class="tag">${s}</span>`;
+
+/* ---------- pages ---------- */
+const pages={
+home(){const p=S.reqs.filter(r=>r.status==="pending").length,a=S.reqs.filter(r=>r.status==="assigned").length,d=S.reqs.filter(r=>r.status==="done").length;
+return`<h1>Services run by the people who do the work</h1><p class="s">A worker-owned platform for household and community services. Customers post requests, the co-op matches them to workers at the lowest total cost, and the surplus is shared among members.</p>
+<div class="grid"><div class="card"><div class="n">${S.workers.length}</div>Member workers</div><div class="card"><div class="n">${p}</div>Pending requests</div><div class="card"><div class="n">${a}</div>Jobs in progress</div><div class="card"><div class="n">${d}</div>Jobs completed</div></div>
+<h2>How to use this site</h2><ol><li><a href="#request">Request a service</a> as a customer.</li><li>Browse the <a href="#workers">best-rated workers</a> and their travel time to you.</li><li>On the <a href="#coop">Co-op desk</a>, run matching to assign pending requests.</li><li>A worker opens <a href="#worker">My work</a> to plan the day, take jobs and mark them done.</li><li>See how the surplus is divided on <a href="#share">Profit share</a>.</li><li>Read <a href="#about">How it works</a> for the algorithms behind each page.</li></ol>`},
+
+request(){return`<h1>Request a service</h1><p class="s">Fill the form. The request goes to the co-op desk for matching.</p>
+<div class="card"><div class="f"><label>Your name<input id="r-name" value="Customer"></label><label>Service<select id="r-svc">${opt(SK)}</select></label><label>Your area<select id="r-area">${opt(AREAS)}</select></label><label>Start hour (0-23)<input type="number" id="r-start" min="0" max="23" value="10"></label><label>Hours<input type="number" id="r-hrs" min="1" max="8" value="2"></label><label>Pay offered (₹)<input type="number" id="r-pay" min="1" value="500"></label><button data-act="addreq">Submit request</button></div>${UI.msg?`<p class="ok">${UI.msg}</p>`:""}</div>
+<h2>All requests</h2><div class="w"><table><tr><th>#</th><th>Customer</th><th>Service</th><th>Area</th><th>Time</th><th>Pay</th><th>Status</th><th>Worker</th></tr>${S.reqs.map(r=>`<tr><td>${r.id}</td><td>${esc(r.cust)}</td><td>${r.service}</td><td>${r.area}</td><td>${r.start}:00-${r.start+r.hrs}:00</td><td>${inr(r.pay)}</td><td>${tag(r.status)}</td><td>${wn(r.worker)}</td></tr>`).join("")}</table></div>`},
+
+workers(){const l=S.workers.filter(w=>w.skill===UI.svc),t=topK(l,Math.max(1,UI.k));
+return`<h1>Find workers</h1><p class="s">The best-rated members of a service, with travel time to your area.</p>
+<div class="card"><div class="f"><label>Service<select data-ui="svc">${opt(SK,UI.svc)}</select></label><label>How many<input type="number" data-ui="k" min="1" max="10" value="${UI.k}"></label><label>Your area<select data-ui="from">${opt(AREAS,UI.from)}</select></label></div></div>
+<div class="w"><table><tr><th>Rank</th><th>Name</th><th>Rating</th><th>Rate/hr</th><th>Based in</th><th>Travel to you</th></tr>${t.map((w,i)=>`<tr><td>${i+1}</td><td>${esc(w.name)}</td><td>${w.rating}</td><td>${inr(w.rate)}</td><td>${w.area}</td><td>${DIST[w.area][UI.from]} min</td></tr>`).join("")||"<tr><td colspan=6>No workers for this service.</td></tr>"}</table></div>`},
+
+coop(){const pend=S.reqs.filter(r=>r.status==="pending"),m=UI.match;
+let res="";if(m){const rows=m.pairs.map(x=>`<tr><td>#${x.r.id} ${esc(x.r.cust)} (${x.r.service})</td><td>${wn(x.g)} · ${x.gc.toFixed(1)}</td><td>${wn(x.h)} · ${x.hc.toFixed(1)}</td></tr>`).join("");
+res=`<h2>Result</h2><div class="grid"><div class="card">Greedy total<div class="n">${m.gt.toFixed(1)}</div></div><div class="card">Hungarian total<div class="n">${m.ht.toFixed(1)}</div></div><div class="card">Saving<div class="n">${(m.gt-m.ht).toFixed(1)}</div></div></div>
+<div class="w"><table><tr><th>Request</th><th>Greedy: worker · cost</th><th>Hungarian: worker · cost</th></tr>${rows}</table></div><p><button data-act="assign">Assign using Hungarian result</button></p>`}
+return`<h1>Co-op desk</h1><p class="s">Match pending requests to workers. Cost = travel minutes + rate ÷ 20, plus 50 if the skill does not fit. Lower is better.</p>
+<div class="card"><b>${pend.length}</b> pending request(s). ${pend.length?`<button data-act="match">Run matching</button>`:"Nothing to match. Add requests first."}</div>${res}`},
+
+worker(){const w=S.workers.find(x=>x.id===+UI.wid)||S.workers[0],mine=S.reqs.filter(r=>r.worker===w.id&&r.status==="assigned"),
+cand=S.reqs.filter(r=>r.status==="pending"&&r.service===w.skill),pl=UI.plan&&UI.plan.wid===w.id?UI.plan:null;
+return`<h1>My work</h1><p class="s">Choose a worker to see their jobs and plan the day.</p>
+<div class="card"><div class="f"><label>Worker<select data-ui="wid">${S.workers.map(x=>`<option value="${x.id}"${x.id===w.id?" selected":""}>${esc(x.name)} (${x.skill})</option>`).join("")}</select></label><span>Earned: <b>${inr(w.earn)}</b> · Points: <b>${w.pts}</b></span></div></div>
+<h2>Assigned jobs</h2><div class="w"><table><tr><th>#</th><th>Customer</th><th>Area</th><th>Time</th><th>Pay</th><th></th></tr>${mine.map(r=>`<tr><td>${r.id}</td><td>${esc(r.cust)}</td><td>${r.area}</td><td>${r.start}:00-${r.start+r.hrs}:00</td><td>${inr(r.pay)}</td><td><button class="g" data-act="done" data-id="${r.id}">Mark done</button></td></tr>`).join("")||"<tr><td colspan=6>No assigned jobs.</td></tr>"}</table></div>
+<h2>Day planner</h2><p class="s">Open ${w.skill} requests. The planner picks the non-overlapping set with the highest pay.</p>
+<div class="w"><table><tr><th>#</th><th>Customer</th><th>Time</th><th>Pay</th></tr>${cand.map(r=>`<tr><td>${r.id}</td><td>${esc(r.cust)}</td><td>${r.start}:00-${r.start+r.hrs}:00</td><td>${inr(r.pay)}</td></tr>`).join("")||"<tr><td colspan=4>No open requests for this skill.</td></tr>"}</table></div>
+<p>${cand.length?`<button data-act="plan">Plan my day</button>`:""}</p>
+${pl?`<div class="note">Best plan: ${pl.chosen.length?pl.chosen.map(j=>`#${j.id} (${j.s}:00-${j.e}:00, ${inr(j.pay)})`).join(", "):"no jobs"} · Total <b>${inr(pl.total)}</b> ${pl.chosen.length?`<br><button data-act="take">Take these jobs</button>`:""}</div>`:""}`},
+
+share(){const T=S.workers.reduce((a,w)=>a+w.pts,0),pool=S.pool+UI.extra;
+return`<h1>Profit share</h1><p class="s">The co-op keeps ${FEE*100}% of each completed job as a fund. The fund, plus any extra surplus, is divided by contribution points (hours worked).</p>
+<div class="card"><div class="f"><span>Fund from fees: <b>${inr(S.pool)}</b></span><label>Extra surplus (₹)<input type="number" data-ui="extra" min="0" value="${UI.extra}"></label><span>To distribute: <b>${inr(pool)}</b></span></div></div>
+<div class="w"><table><tr><th>Member</th><th>Points</th><th>Share</th><th>Payout</th></tr>${S.workers.map(w=>`<tr><td>${esc(w.name)}</td><td>${w.pts}</td><td>${T?(w.pts/T*100).toFixed(1):"0.0"}%</td><td>${T?inr(pool*w.pts/T):"₹0"}</td></tr>`).join("")}</table></div>${T?"":"<p class='s'>No points yet. Complete jobs on My work to earn points.</p>"}`},
+
+about(){return`<h1>How it works</h1><p class="s">Every page uses one algorithm from the Analysis of Algorithms course.</p>
+<div class="w"><table><tr><th>Page</th><th>Task</th><th>Algorithm</th><th>Time</th></tr>
+<tr><td>Find workers</td><td>Top-K by rating</td><td>Min-heap of size K</td><td>O(n log K)</td></tr>
+<tr><td>Find workers, Co-op desk</td><td>Travel time between areas</td><td>Dijkstra with min-heap</td><td>O((V+E) log V)</td></tr>
+<tr><td>Co-op desk</td><td>Quick matching</td><td>Greedy</td><td>O(n·m)</td></tr>
+<tr><td>Co-op desk</td><td>Lowest-cost matching</td><td>Hungarian algorithm</td><td>O(n²·m)</td></tr>
+<tr><td>My work</td><td>Best jobs for a day</td><td>Weighted interval scheduling (DP)</td><td>O(n log n)</td></tr>
+<tr><td>Profit share</td><td>Fair split</td><td>Proportional allocation</td><td>O(w)</td></tr></table></div>
+<h2>Why both Greedy and Hungarian?</h2><p>Greedy gives each request the cheapest free worker in turn. It is fast, but an early choice can take a worker that a later request needs more. Hungarian looks at all requests together and always finds the lowest total cost, at higher running time. The Co-op desk shows both so the difference is visible.</p>
+<h2>Why dynamic programming for the day plan?</h2><p>When jobs pay different amounts, picking by earliest finish or by highest pay can both be wrong. The recurrence OPT(i) = max(OPT(i−1), pay<sub>i</sub> + OPT(p(i))) always gives the best total.</p>
+<h2>Where is data stored?</h2><p>In this browser only (local storage). Nothing is sent anywhere.</p>
+<p><button class="g" data-act="reset">Reset demo data</button></p>`}
+};
+
+/* ---------- actions ---------- */
+const acts={
+addreq(){const g=i=>$("#r-"+i).value,s=+g("start"),h=+g("hrs"),p=+g("pay");
+if(!g("name").trim()||!(h>=1)||!(p>0)||s<0||s+h>24){UI.msg="";alert("Please check the form: name, hours, pay and a time that ends by 24:00.");return}
+S.reqs.push({id:S.nid++,cust:g("name").trim(),service:g("svc"),area:g("area"),start:s,hrs:h,pay:p,status:"pending",worker:null});UI.msg="Request submitted. It is now pending.";save()},
+match(){const rs=S.reqs.filter(r=>r.status==="pending").slice(0,S.workers.length),c=rs.map(r=>S.workers.map(w=>cost(r,w))),g=greedy(c),h=hungarian(c);
+UI.match={pairs:rs.map((r,i)=>({r,g:S.workers[g[i]].id,gc:c[i][g[i]],h:S.workers[h[i]].id,hc:c[i][h[i]]})),gt:g.reduce((a,j,i)=>a+c[i][j],0),ht:h.reduce((a,j,i)=>a+c[i][j],0)}},
+assign(){UI.match.pairs.forEach(x=>{x.r.status="assigned";x.r.worker=x.h});UI.match=null;save()},
+done(el){const r=S.reqs.find(x=>x.id===+el.dataset.id),w=S.workers.find(x=>x.id===r.worker);r.status="done";const fee=r.pay*FEE;S.pool+=fee;w.earn+=r.pay-fee;w.pts+=r.hrs;save()},
+plan(){const w=S.workers.find(x=>x.id===+UI.wid),c=S.reqs.filter(r=>r.status==="pending"&&r.service===w.skill).map(r=>({id:r.id,s:r.start,e:r.start+r.hrs,pay:r.pay}));UI.plan={...schedule(c),wid:w.id}},
+take(){UI.plan.chosen.forEach(j=>{const r=S.reqs.find(x=>x.id===j.id);r.status="assigned";r.worker=UI.plan.wid});UI.plan=null;save()},
+reset(){if(confirm("Reset all demo data?")){S=seed();UI.match=UI.plan=null;UI.msg="";save()}}
+};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b){acts[b.dataset.act](b);draw()}});
+document.addEventListener("change",e=>{const k=e.target.dataset.ui;if(k){UI[k]=e.target.type==="number"?+e.target.value:e.target.value;if(k==="wid")UI.plan=null;draw()}});
+
+/* ---------- router ---------- */
+const NAV=[["home","Home"],["request","Request service"],["workers","Find workers"],["coop","Co-op desk"],["worker","My work"],["share","Profit share"],["about","How it works"]];
+function draw(){const h=(location.hash||"#home").slice(1),p=pages[h]?h:"home";
+$("#nav").innerHTML=NAV.map(([k,t])=>`<a href="#${k}"${k===p?' class="on" aria-current="page"':""}>${t}</a>`).join("");
+$("#app").innerHTML=pages[p]()}
+addEventListener("hashchange",()=>{UI.msg="";draw();scrollTo(0,0)});
+draw();
+</script>
+</body>
+</html>
