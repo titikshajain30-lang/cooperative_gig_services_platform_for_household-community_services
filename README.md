@@ -1,0 +1,1 @@
+# cooperative_gig_services_platform_for_household-community_services
